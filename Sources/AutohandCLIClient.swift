@@ -50,6 +50,15 @@ public struct AutohandCLIConfiguration: Sendable {
   public var port: Int?
   public var runSettings: [String: AnyCodable]?
   public var bare: Bool?
+  public var noDaemon: Bool?
+  public var syncSettings: Bool?
+  public var searchEngine: String?
+  public var maxRequests: Int?
+  public var maxDurationSeconds: Int?
+  public var profile: String?
+  public var settingOverrides: [String]
+  public var allowedTools: [String]
+  public var disallowedTools: [String]
   public var idleLogout: Bool?
   public var unrestricted: Bool?
   public var autoMode: Bool?
@@ -108,6 +117,15 @@ public struct AutohandCLIConfiguration: Sendable {
     baseURL: String? = nil,
     port: Int? = nil,
     bare: Bool? = nil,
+    noDaemon: Bool? = nil,
+    syncSettings: Bool? = nil,
+    searchEngine: String? = nil,
+    maxRequests: Int? = nil,
+    maxDurationSeconds: Int? = nil,
+    profile: String? = nil,
+    settingOverrides: [String] = [],
+    allowedTools: [String] = [],
+    disallowedTools: [String] = [],
     idleLogout: Bool? = nil,
     unrestricted: Bool? = nil,
     autoMode: Bool? = nil,
@@ -165,6 +183,15 @@ public struct AutohandCLIConfiguration: Sendable {
     self.port = port
     self.runSettings = runSettings
     self.bare = bare
+    self.noDaemon = noDaemon
+    self.syncSettings = syncSettings
+    self.searchEngine = searchEngine
+    self.maxRequests = maxRequests
+    self.maxDurationSeconds = maxDurationSeconds
+    self.profile = profile
+    self.settingOverrides = settingOverrides
+    self.allowedTools = allowedTools
+    self.disallowedTools = disallowedTools
     self.idleLogout = idleLogout
     self.unrestricted = unrestricted
     self.autoMode = autoMode
@@ -214,6 +241,15 @@ public struct AutohandCLIConfiguration: Sendable {
   public var cliArguments: [String] {
     var arguments = ["--mode", "rpc"]
     if bare == true { arguments.append("--bare") }
+    if noDaemon == true { arguments.append("--no-daemon") }
+    append(&arguments, flag: "--sync-settings", value: syncSettings)
+    append(&arguments, flag: "--search-engine", value: searchEngine)
+    append(&arguments, flag: "--max-requests", value: maxRequests)
+    append(&arguments, flag: "--max-duration", value: maxDurationSeconds)
+    append(&arguments, flag: "--profile", value: profile)
+    for value in settingOverrides { arguments.append(contentsOf: ["--set", value]) }
+    for value in allowedTools { arguments.append(contentsOf: ["--allowed-tools", value]) }
+    for value in disallowedTools { arguments.append(contentsOf: ["--disallowed-tools", value]) }
     if unrestricted == true { arguments.append("--unrestricted") }
     if autoMode == true { arguments.append("--auto-mode") }
     if autoSkill == true { arguments.append("--auto-skill") }
@@ -1105,6 +1141,15 @@ public final class AutohandCLIClient: @unchecked Sendable {
     }
 
     switch method {
+    case "autohand.updateAvailable":
+      guard let event = try? JSONDecoder().decode(UpdateAvailableEvent.self, from: data) else { return fallback() }
+      eventHandler(.updateAvailable(event))
+    case "autohand.skillAttachment":
+      guard let event = try? JSONDecoder().decode(SkillAttachmentEvent.self, from: data) else { return fallback() }
+      eventHandler(.skillAttachment(event))
+    case "autohand.hook.programStatus":
+      guard let event = try? JSONDecoder().decode(HookProgramStatusEvent.self, from: data) else { return fallback() }
+      eventHandler(.hookProgramStatus(event))
     case "autohand.turnEnd":
       guard let event = try? JSONDecoder().decode(AutohandTurnEndEvent.self, from: data) else {
         return

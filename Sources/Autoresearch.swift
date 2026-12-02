@@ -435,6 +435,9 @@ public struct AutoresearchOperationEvent: Codable, Sendable {
 }
 
 public enum AutohandCLIEvent: Sendable {
+  case updateAvailable(UpdateAvailableEvent)
+  case skillAttachment(SkillAttachmentEvent)
+  case hookProgramStatus(HookProgramStatusEvent)
   case turnEnd(AutohandTurnEndEvent)
   case autoresearchLifecycle(AutoresearchLifecycleEvent)
   case autoresearchOperation(AutoresearchOperationEvent)
@@ -462,6 +465,33 @@ public enum AutohandCLIEvent: Sendable {
   case learnProgress(LearnProgressEvent)
   case notification(method: String, payload: [String: AnyCodable], timestamp: String?)
   case rawNotification(method: String, params: AnyCodable)
+}
+
+/// Notification from `autohand.updateAvailable`.
+public struct UpdateAvailableEvent: Codable, Sendable {
+  public let currentVersion: String
+  public let latestVersion: String
+  public let channel: String
+  public let updateCommand: String
+  public let releaseUrl: String?
+}
+
+/// Notification from `autohand.skillAttachment`.
+public struct SkillAttachmentEvent: Codable, Sendable {
+  public let receipt: [String: AnyCodable]
+  public let timestamp: String
+}
+
+/// Notification from `autohand.hook.programStatus`.
+public struct HookProgramStatusEvent: Codable, Sendable {
+  public let state: String
+  public let timestamp: String
+  public let id: String?
+  public let app: String?
+  public let title: String?
+  public let message: String?
+  public let kind: String?
+  public let progress: Int?
 }
 
 public struct AutohandTurnEndEvent: Codable, Sendable {

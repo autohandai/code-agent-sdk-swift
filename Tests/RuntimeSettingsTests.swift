@@ -31,6 +31,11 @@ import Testing
     #expect(throws: (any Error).self) { try AutohandCLIConfiguration(provider: "vertexai", baseURL: "https://user:secret@fixture.test/v1").runtimeSettings() }
     #expect(throws: (any Error).self) { try AutohandCLIConfiguration(runSettings: ["features": AnyCodable(["constructor": true])]).runtimeSettings() }
   }
+  @Test func forwardsRunControlsAsSeparateArguments() {
+    let config = AutohandCLIConfiguration(noDaemon: true, syncSettings: false, searchEngine: "brave", maxRequests: 4, maxDurationSeconds: 60, profile: "review", settingOverrides: ["ui.theme=aurora"], allowedTools: ["read_file", "run_command(git:*)"], disallowedTools: ["delete_path"])
+    #expect(config.cliArguments == ["--mode", "rpc", "--no-daemon", "--sync-settings", "false", "--search-engine", "brave", "--max-requests", "4", "--max-duration", "60", "--profile", "review", "--set", "ui.theme=aurora", "--allowed-tools", "read_file", "--allowed-tools", "run_command(git:*)", "--disallowed-tools", "delete_path"])
+  }
+
   @Test func translatesCurrentSessionArguments() {
     #expect(AutohandCLIConfiguration(persistSession: true, sessionId: "saved").cliArguments == ["--mode","rpc","--sdk-session-reference","saved"])
     #expect(AutohandCLIConfiguration(resume: true).cliArguments == ["--mode","rpc","--sdk-resume-last"])

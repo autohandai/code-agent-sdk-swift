@@ -571,6 +571,7 @@ public struct HookSessionErrorEvent: Codable, Sendable {
 }
 
 public struct HookStopEvent: Codable, Sendable, Equatable {
+  public let outcome: String?
   public let tokensUsed: Int
   public let tokensUsageStatus: TokenUsageStatus?
   public let toolCallsCount: Int
@@ -603,6 +604,8 @@ public struct HookSessionEndEvent: Codable, Sendable, Equatable {
 }
 
 public struct HookSubagentStopEvent: Codable, Sendable, Equatable {
+  public let status: String?
+  public let reason: String?
   public let subagentId: String
   public let subagentName: String
   public let subagentType: String
