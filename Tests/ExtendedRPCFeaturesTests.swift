@@ -4,7 +4,7 @@ import Testing
 @testable import AgentSDK
 
 #if os(macOS)
-  @Suite struct ExtendedRPCFeaturesTests {
+  @Suite(.serialized) struct ExtendedRPCFeaturesTests {
     @Test func discoversEffectiveAgents() async throws {
       let fixture = try FakeCLIFixture()
       defer { fixture.remove() }
