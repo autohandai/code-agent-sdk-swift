@@ -653,13 +653,15 @@ public final class AutohandCLIClient: @unchecked Sendable {
         let _: AutohandPromptResult? = try? requestBlocking(method: "autohand.abort", parameters: EmptyParameters())
         let drainDeadline = Date().addingTimeInterval(min(configuration.timeout, 2))
         while drainDeadline.timeIntervalSinceNow > 0 && isRunning {
-          if let line = notifications.next(),
-            let frame = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+          guard let line = notifications.next() else {
+            Thread.sleep(forTimeInterval: 0.005)
+            continue
+          }
+          if let frame = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
             frame["method"] as? String == "autohand.turnEnd" {
             terminal = .aborted
+            break
           }
-          if terminal != nil && acknowledgement.result != nil { break }
-          Thread.sleep(forTimeInterval: 0.005)
         }
         if terminal == nil { close() }
       }
@@ -1005,10 +1007,10 @@ public final class AutohandCLIClient: @unchecked Sendable {
     let cancellation = RequestCancellation()
     return try await withTaskCancellationHandler {
       try Task.checkCancellation()
-      return try await Task.detached { [self, cancellation] in
+      return try await performBlockingRPC { [self, cancellation] in
         try requestBlocking(
           method: method, parameters: parameters, cancellation: cancellation)
-      }.value
+      }
     } onCancel: {
       cancellation.cancel()
       promptGate.wake()
@@ -1538,10 +1540,23 @@ public final class AutohandRun: @unchecked Sendable {
   public func wait() async throws -> AutohandRunResult {
     let task = lock.withLock {
       if let stored = self.task { return stored }
-      let created = Task.detached { [self] in try operation(cancellation) }
+      let created = Task { [self] in
+        try await performBlockingRPC { [self] in try operation(cancellation) }
+      }
       self.task = created
       return created
     }
     return try await withTaskCancellationHandler { try await task.value } onCancel: { self.abort() }
+  }
+}
+
+/// Pipe waits must not occupy a thread in Swift's cooperative executor.
+private func performBlockingRPC<Value: Sendable>(
+  _ operation: @escaping @Sendable () throws -> Value
+) async throws -> Value {
+  try await withCheckedThrowingContinuation { continuation in
+    DispatchQueue.global().async {
+      continuation.resume(with: Result(catching: operation))
+    }
   }
 }
