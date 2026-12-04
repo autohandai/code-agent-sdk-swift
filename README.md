@@ -31,7 +31,7 @@ Add the package to `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/autohandai/code-agent-sdk-swift.git", branch: "main"),
+    .package(url: "https://github.com/autohandai/code-agent-sdk-swift.git", from: "0.2.0"),
 ]
 ```
 
@@ -40,9 +40,41 @@ Then depend on `AgentSDK` from your target:
 ```swift
 .executableTarget(
     name: "MyAgentApp",
-    dependencies: ["AgentSDK"]
+    dependencies: [.product(name: "AgentSDK", package: "code-agent-sdk-swift")]
 )
 ```
+
+## Stream chat completions on Apple platforms
+
+For a client that supplies its own message and tool types, add the
+`.product(name: "AutohandInference", package: "code-agent-sdk-swift")`
+dependency to your target. This product uses Foundation networking and runs
+without launching the CLI.
+
+```swift
+import AutohandInference
+import Foundation
+
+func printEvents(apiKey: String) async throws {
+    let client = AutohandInferenceClient(apiKey: apiKey)
+    let body = Data(#"{"model":"fantail","messages":[{"role":"user","content":"Explain a Swift actor in one sentence."}],"stream":true}"#.utf8)
+    for try await payload in client.streamChat(request: body) {
+        print(String(decoding: payload, as: UTF8.self))
+    }
+}
+```
+
+Supply the key at runtime from a trusted source. A distributed app should
+use a trusted credential broker or accept the user's own key. Requests go to
+`https://api.autohand.ai/v1/chat/completions` by default. A custom `baseURL`
+must identify a trusted HTTPS service with the same streaming contract. The
+client refuses redirects. The endpoint receives both the credential and request body.
+
+The client yields the UTF-8 data from each server-sent event and consumes the
+terminal `[DONE]` event. Decode each event using your chosen response schema.
+Cancelling the consuming task stops the stream. HTTP status failures, invalid
+framing and truncated connections throw errors. The client does not retry a
+request that could have produced partial output.
 
 ## Process provider selection
 

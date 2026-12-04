@@ -8,6 +8,7 @@ let package = Package(
         .iOS(.v17),
     ],
     products: [
+        .library(name: "AutohandInference", targets: ["AutohandInference"]),
         .library(
             name: "AgentSDK",
             targets: ["AgentSDK"]
@@ -18,8 +19,11 @@ let package = Package(
         ),
     ],
     targets: [
+        .target(name: "AutohandInference", path: "Inference"),
+        .testTarget(name: "AutohandInferenceTests", dependencies: ["AutohandInference"], path: "InferenceTests"),
         .target(
             name: "AgentSDK",
+            dependencies: ["AutohandInference"],
             path: "Sources"
         ),
         .testTarget(

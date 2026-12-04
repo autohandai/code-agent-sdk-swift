@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Added the `AutohandInference` SwiftPM library for streaming raw chat
+  completion events on Apple platforms. The client supports cancellation,
+  injected URL sessions, and explicit failures for incomplete streams.
+
 ## Unreleased
 
 ### Added

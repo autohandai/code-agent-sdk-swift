@@ -2,6 +2,7 @@
 /// All providers use raw HTTP — no external SDK dependencies.
 
 import Foundation
+import AutohandInference
 
 // MARK: - Provider Options
 
@@ -214,11 +215,7 @@ public final class OpenAIProvider: Provider, @unchecked Sendable {
         options: ProviderOptions,
         stream: Bool
     ) throws -> URLRequest {
-        let url = baseURL.appendingPathComponent("chat/completions")
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        var request = AutohandInferenceClient.request(apiKey: apiKey, baseURL: baseURL)
         request.timeoutInterval = options.timeout
 
         var body: [String: Any] = [
